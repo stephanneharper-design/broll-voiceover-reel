@@ -1,9 +1,9 @@
 ---
 name: broll-voiceover-reel
-description: "Real.Self.Steph's b-roll + voiceover reel editor. Turns a voice memo (.m4a or any audio) and a folder of b-roll clips into a finished Instagram reel: pauses and false starts removed from the voiceover, cinematic b-roll in short cuts matched to what is said, a big fitted title that appears word by word, and one-word lowercase captions timed to the voice. Use for /broll-voiceover-reel, 'b-roll reel', 'voiceover reel', 'edit my voice memo over my b-roll'."
+description: "B-roll + voiceover reel editor. Turns a voice memo (.m4a or any audio) and a folder of b-roll clips into a finished Instagram reel: pauses and false starts removed from the voiceover, cinematic b-roll in short cuts matched to what is said, a big fitted title that appears word by word, and one-word lowercase captions timed to the voice. Use for /broll-voiceover-reel, 'b-roll reel', 'voiceover reel', 'edit my voice memo over my b-roll'."
 ---
 
-# /broll-voiceover-reel (by Real.Self.Steph)
+# /broll-voiceover-reel
 
 A voice memo and a folder of b-roll in, a finished reel out, with no editor app. The person watches a phone copy
 and gives notes; each round re-renders in about a minute.

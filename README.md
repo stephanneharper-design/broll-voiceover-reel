@@ -20,16 +20,16 @@ your voice. You watch it, give notes, and it re-renders in about a minute.
 ## Install
 **Easiest:** open Claude Code and paste:
 ```
-Install this skill for me: https://github.com/stephanneharper-design/reel-edit
+Install this skill for me: https://github.com/stephanneharper-design/broll-voiceover-reel
 ```
 
-**Or download it:** grab [broll-voiceover-reel.zip](https://github.com/stephanneharper-design/reel-edit/raw/main/broll-voiceover-reel.zip) and unzip it into your Claude skills folder so you get:
+**Or download it:** grab [broll-voiceover-reel.zip](https://github.com/stephanneharper-design/broll-voiceover-reel/raw/main/broll-voiceover-reel.zip) and unzip it into your Claude skills folder so you get:
 - Mac / Linux: `~/.claude/skills/broll-voiceover-reel/SKILL.md`
 - Windows: `C:\Users\<you>\.claude\skills\broll-voiceover-reel\SKILL.md`
 
 **Or in Terminal:**
 ```bash
-git clone https://github.com/stephanneharper-design/reel-edit "$HOME/.claude/skills/broll-voiceover-reel"
+git clone https://github.com/stephanneharper-design/broll-voiceover-reel "$HOME/.claude/skills/broll-voiceover-reel"
 ```
 
 Then type `/broll-voiceover-reel`. The first run sets itself up (a couple of minutes, once).
