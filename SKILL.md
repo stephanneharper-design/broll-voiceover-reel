@@ -1,111 +1,107 @@
 ---
-name: reel-edit
-description: "Real.Self.Steph's reel editor. Turns raw vertical talking-head clips into a finished Instagram reel: picks the best take of each line, removes dead air, adds animated on-brand captions, optional inserts and subtle sounds, and checks everything inside the Reels safe zone. Fast by default: no background cutout and no automatic zoom-ins. Use for /reel-edit, 'edit these clips', 'turn my clips into a reel', 'cut this into a reel'."
+name: broll-voiceover-reel
+description: "Real.Self.Steph's b-roll + voiceover reel editor. Turns a voice memo (.m4a or any audio) and a folder of b-roll clips into a finished Instagram reel: pauses and false starts removed from the voiceover, cinematic b-roll in short cuts matched to what is said, a big fitted title that appears word by word, and one-word lowercase captions timed to the voice. Use for /broll-voiceover-reel, 'b-roll reel', 'voiceover reel', 'edit my voice memo over my b-roll'."
 ---
 
-# /reel-edit (by Real.Self.Steph)
+# /broll-voiceover-reel (by Real.Self.Steph)
 
-Raw clips in, finished reel out, with no editor app. The user watches a phone copy and gives notes; each round
-re-renders in well under a minute for a typical 30 to 60 second reel.
+A voice memo and a folder of b-roll in, a finished reel out, with no editor app. The person watches a phone copy
+and gives notes; each round re-renders in about a minute.
 
-Two promises this skill keeps on every edit:
-- **No cutout by default.** Separating the speaker from the background is slow, so it never runs unless the user
-  asks for words behind their head (Step 7).
-- **No constant zooms.** No punch-in on every cut, no slow push-ins, no zoom animations. The only zoom is a static
-  crop on a segment the user names ("zoom in on the CTA").
+`SK` = this skill's folder (the one holding this file), as a full path, usually
+`~/.claude/skills/broll-voiceover-reel`. `references/style.md` shows the look; `references/troubleshooting.md`
+covers known problems.
 
-`SK` = this skill's folder (the one holding this file), as a full path, usually `~/.claude/skills/reel-edit`.
-Read `references/styles.md` before captioning and `references/safe-zone.md` before placing anything.
-`references/troubleshooting.md` covers known problems.
+## The style (settled: apply it, don't ask about it)
+- **Format:** 1080x1920, 30 fps, H.264 (crf 16) with AAC 192k, plus a 720p phone copy to send.
+- **Title:** the first spoken line, in capitals, centred on screen. Every line is fitted to the SAME width, so
+  short lines come out big and long ones small: aim for a big / small / big rhythm with the last line big, and
+  never leave a 1-3 letter word alone on a line. Each word pops on the instant it is spoken (no fade, bounce or
+  scale) and the whole title disappears the moment the first caption starts.
+- **Captions:** ONE word at a time, lowercase, white, bold, about 66 px at y 1010 with a soft shadow. Smaller
+  than you'd think. Instant pop-on. Every spoken word gets a caption, small ones too ("and", "a"); each holds
+  until the next word starts (or 0.25 s past its end over a gap). The text must match what was said.
+- **Voiceover:** every pause removed, false starts and repeated takes removed (keep the later take). Don't ask
+  about cuts; say what you cut.
+- **B-roll:** no clip on screen longer than 0.8 s. A scene is ONE continuous shot cut into chunks of at most
+  0.8 s, sampled evenly across its clean window, then the reel moves to the next shot on a sentence start.
+  Scenes run about 4-7 s. Cinematic, not frantic.
+- **Colour:** iPhone HDR (HLG) is converted to normal video automatically, then a warm house grade
+  (`eq=contrast=1.10:brightness=0.031:saturation=1.32`; set `"grade"` in plan.json to change it, `""` for none).
+- **Safe zone:** nothing important above y 220 or below y 1470.
 
 ## Step 0: Setup (every run, a few seconds once done)
-
-1. Run `python3 "SK/scripts/setup.py"` (if that fails try `python`, then `py -3` on Windows). Read the STATUS lines.
-   A MISSING line ends with the exact install command for this computer: give it to the user and stop until the
-   script prints READY. Node only matters for the optional cutout and never blocks READY.
-2. Read `SK/.env.json`. `PY` = its `python` value. Run EVERY script below with `"PY"`, never a bare python.
-   On Windows PowerShell, put `&` in front: `& "PY" "SK/scripts/ingest.py" ...`. One command per call, full paths
+1. Run `python3 "SK/scripts/setup.py"` (if that fails try `python`, then `py -3` on Windows). Read the STATUS
+   lines. A MISSING line ends with the exact install command for this computer: give it to the person and stop
+   until the script prints READY.
+2. Read `SK/.env.json`. `PY` = its `python` value. Run EVERY script below with `"PY"`, never a bare python. On
+   Windows PowerShell put `&` in front: `& "PY" "SK/scripts/voiceover.py" ...`. One command per call, full paths
    in double quotes with forward slashes, no `~` in arguments.
-3. If `SK/config.json` is missing, ask once, in one message: name, Instagram handle, brand accent colour (hex,
-   default `#E8B4A0`), default caption style (`bold`, `playful` or `artsy`; suggest bold), where clips
-   land (default `~/Downloads`) and where projects go (default `~/reels`). Save:
-   ```json
-   {"name": "...", "instagram": "handle", "accent": "#E8B4A0", "defaultStyle": "bold",
-    "clipsDir": "~/Downloads", "projectsDir": "~/reels"}
-   ```
-
-## Rules
-1. Everything sits inside the Reels safe zone (`references/safe-zone.md`). Never put text over the face.
-2. Captions match what was said. Fix Whisper's mishearings of names and brand words. No em dashes on screen.
-3. Sounds stay quieter than the voice (gain 0.2 to 0.45). Silence is fine.
-4. Originals are read, never moved, changed or deleted.
-5. Only show real numbers and real handles for the user. Anything else on screen is a generic placeholder.
-6. Judge cuts from the final render (`check.py`), not from guesses.
+3. The title uses Advercase when the person has put their own copy (`Advercase-Regular.ttf` or `.otf`) in
+   `SK/assets/fonts/` (setup prints which font it found); otherwise the free Young Serif. Never use a Bold title.
 
 ## Workflow
 
 ### 1. Intake
-Use the files the user names, else the newest videos in `clipsDir`. Make `<projectsDir>/<short-slug>/`.
+Use the voiceover and b-roll the person names. Otherwise take the newest audio file (.m4a, .mp3, .wav, or a
+video's sound) and the newest folder of clips in `~/Downloads`, and say which you picked. Make a project folder
+`~/reels/<short-slug>/` (or where the person keeps reels). Originals are only read, never moved or changed.
 
-### 2. Ingest
-`"PY" "SK/scripts/ingest.py" "<project>" "<clip files or folder>" [--newest 5] --prompt "<names, brand words>"`
-Read `transcript.txt` (every line with clip id and times, plus the silence map) and look at `work/sheet.jpg`.
-
-### 3. Pick takes, write `<project>/edl.json`
-- People repeat lines until one lands: rebuild the script and keep the LAST complete, clean take of each line
-  unless the user says otherwise.
-- Start each segment ~0.06s before the first word; end it at the start of the silence after the last word. Remove
-  all dead air between lines. Use the silence map to confirm a pause before trimming into it.
-- Do NOT add `zoom` to vary shots. Add `"zoom": 1.2-1.6, "cx": 0.5, "cy": 0.4` only on a segment the user asked
-  to be tighter. It is a static crop for that whole segment.
-- Format: `[{"id": "hook", "clip": "c1", "in": 12.66, "out": 15.72, "line": "what is said"}]`
-- Show the user the EDL as a short table (id, clip, line) and continue without waiting.
-
-### 4. Assemble and transcribe
+### 2. Voiceover: tighten and time the words
 ```
-"PY" "SK/scripts/assemble.py" "<project>"
-"PY" "SK/scripts/transcribe.py" "<project>" "<names and keywords>"
+"PY" "SK/scripts/voiceover.py" "<project>" "<voiceover file>" --prompt "<names and brand words said in it>"
 ```
-assemble.py cuts from the originals in one pass (constant 30fps, loudness about -14 LUFS, HDR iPhone footage
-tone-mapped). Check the printed words for mishearings and fix them in `words.json` or `fixes` in captions.json.
+Read the ORIGINAL transcript it prints. If a line was started and restarted, or said twice, run it again with
+`--drop <start>-<end>` covering each earlier attempt (comma separated, original-file times). The second run is
+quick. Then check `words.json` for misheard words (names, brand words, "subtly" heard as "suddenly") and fix the
+`"w"` text only, never the times. `sentences.json` lists where each sentence starts: scene changes go there.
 
-### 5. Captions
-Write `<project>/captions.json` (keys in `references/styles.md`): style, accent, 2 to 6 `emphasis` words (the
-punchlines), an optional `hook` title for the first ~2.5s, and `skip` ranges where an insert needs the space.
-Then `"PY" "SK/scripts/captions.py" "<project>"`. It prints every caption chunk with its index and time.
-
-### 6. Inserts and sounds (optional)
-- `inserts.json`: screenshots, app recordings, a profile card, b-roll. Static placement, faded in and out, inside
-  the safe zone, never over the face. Put the files in `<project>/assets/`.
-- `sounds.json`: a soft whoosh or pop on a few key moments, using files the user owns or has licensed (drop them in
-  `<project>/assets/sfx/`). Skip sounds if there are none.
-
-### 7. Words behind the head (ONLY when the user asks)
-`"PY" "SK/scripts/cutout.py" "<project>"` runs the background remover (slow: tell the user and run it in the
-background). Then give those chunks `{"at": <time>, "layer": "back", "pos": [540, <y>]}` in `overrides`, with the
-word's lower part tucked just behind the top of the head so at least ~70% of each letter stays visible. Re-run
-captions.py and render.py. Re-run cutout.py after any re-assemble.
-
-### 8. Preview, render, check
+### 3. B-roll: look at every clip
 ```
-"PY" "SK/scripts/render.py" "<project>" --safe        # red unsafe area, quick encode, renders/<slug>-preview.mp4
-"PY" "SK/scripts/check.py" "<project>" "renders/<slug>-preview.mp4" --at <6-10 caption times>
+"PY" "SK/scripts/broll.py" "<project>" "<b-roll folder or files>"
 ```
-Look at `work/check.jpg`: captions readable, nothing in the red, nothing on the face, clean cuts. Fix and repeat.
-Then the final:
-```
-"PY" "SK/scripts/render.py" "<project>"               # renders/<slug>-vN.mp4 + -phone.mp4
-"PY" "SK/scripts/check.py" "<project>" "renders/<slug>-vN.mp4"
-```
-Peak volume should be around -1.5 to -4 dB.
+Read every sheet in `<project>/work/sheets/` (each frame is labelled with its time in the clip). For each clip
+note its clean window: the action itself, steady and framed. Leave out set-up moments (walking to or from the
+camera, reaching for or adjusting the phone), empty frames, and anything the person says to skip. Don't put a
+getting-up shot right before a shot of the same moment from behind.
 
-### 9. Deliver
-Give the phone copy and the full render. Say in plain words what changed and what needs the user's call. Every
-version stays in `renders/`.
+### 4. Plan: write `<project>/plan.json`
+```json
+{"slug": "moving-back-home",
+ "title": ["I'M 34 AND", "I'M MOVING BACK", "IN WITH MY", "PARENTS"],
+ "scenes": [
+   {"end": 5.92, "clip": "b1", "in": 2.0, "out": 9.5},
+   {"end": 11.40, "clip": "b4", "in": 0.8, "out": 7.0},
+   {"clip": "b7", "in": 3.0, "out": 12.0}]}
+```
+- `title`: exactly the first spoken words, split into lines for the big / small / big rhythm. `[]` for none.
+- `scenes`: in order. `end` is in voiceover time and sits on a sentence start; the last scene has no `end`.
+  `in` / `out` is the clean window in that clip. A window longer than the scene is fine (chunks are sampled
+  across it); shorter repeats footage, so avoid it. Add `"x"` / `"y"` (0-1) to move the crop off centre.
+- Match each scene to what is being said, follow the story's natural order (for a morning routine: out of bed,
+  getting ready, coffee, work, out the door), end on the final action, and keep filler shots like sunsets short.
 
-## Notes the user gives
-Change only what was asked, then re-run from the earliest step it touches: take or timing change -> assemble,
-transcribe, captions, render; wording or style -> captions, render; insert -> render.
+Run `"PY" "SK/scripts/build.py" "<project>" --plan-only` and fix any WARNING it prints. Show the person the
+plan as a short table (scene, time, what's on screen, line) and continue without waiting.
+
+### 5. Build and check
+```
+"PY" "SK/scripts/build.py" "<project>"            # renders/<slug>-vN.mp4 and -vN-phone.mp4
+"PY" "SK/scripts/check.py" "<project>"            # work/check.jpg: scene changes + caption moments
+```
+Look at `work/check.jpg`: title lines the same width and centred, one readable word per caption, no set-up
+moments or empty frames at scene changes, nothing below y 1470. Use `--draft` for a quick timing check and
+`--safe` to paint the unsafe areas red. Fix and build again; every build is a new version number.
+
+### 6. Deliver
+Send the phone copy. Say where the full render is, what you cut from the voiceover, and anything that needs the
+person's call. Every version stays in `renders/`.
+
+## Notes the person gives
+Change only what was asked, then re-run from the earliest step it touches:
+- a word or cut in the voiceover: voiceover.py (with `--drop`), then build
+- a misheard caption: fix `"w"` in words.json, then build
+- shots, order, title lines, crop: plan.json, then build
 
 ---
 Made by Real.Self.Steph ([@real.self.steph](https://instagram.com/real.self.steph)).

@@ -1,4 +1,4 @@
-"""Shared helpers for the reel-edit skill. Standard library only, works on macOS, Linux and Windows."""
+"""Shared helpers for the broll-voiceover-reel skill. Standard library only, works on macOS, Linux and Windows."""
 import json
 import os
 import shutil
@@ -7,6 +7,9 @@ import sys
 
 SK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FPS = 30
+FONTS = os.path.join(SK, 'assets', 'fonts')
+TONEMAP = ('zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=hable:desat=0,'
+           'zscale=t=bt709:m=bt709:r=tv,format=yuv420p')
 W, H = 1080, 1920
 TEXT = dict(capture_output=True, text=True, encoding='utf-8', errors='replace')
 
@@ -128,3 +131,18 @@ def silences(path, noise='-40dB', d=0.25):
             out.append([round(max(cur, 0), 3), round(float(line.split('silence_end:')[1].split()[0]), 3)])
             cur = None
     return out
+
+
+def probe_audio(path):
+    out = run([tool('ffprobe'), '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', path]).stdout
+    return float(out.strip())
+
+
+def vfilter_for(clip, grade):
+    """Colour pipeline for one b-roll clip: HDR (iPhone HLG) -> SDR when needed, then the grade."""
+    parts = []
+    if clip.get('hdr') and has_filter('zscale'):
+        parts.append(TONEMAP)
+    if grade:
+        parts.append(grade)
+    return ','.join(parts)

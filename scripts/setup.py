@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check and prepare everything the reel-edit skill needs. Safe to run on every session (a few seconds when done).
+"""Check and prepare everything the broll-voiceover-reel skill needs. Safe to run on every session (a few seconds when done).
 
 Usage:  python3 setup.py        (or `python setup.py`, or `py -3 setup.py` on Windows)
 
@@ -16,13 +16,11 @@ import sys
 SK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VENV = os.path.join(SK, '.venv')
 OS = {'Darwin': 'macos', 'Windows': 'windows'}.get(platform.system(), 'linux')
-PKGS = ['faster-whisper==1.2.1', 'av>=12,<19']  # av 19 breaks faster-whisper 1.2.1 audio decoding
+PKGS = ['faster-whisper==1.2.1', 'av>=12,<19', 'pillow>=10']  # av 19 breaks faster-whisper 1.2.1 audio decoding
 
 FIX = {
     'ffmpeg': {'macos': 'brew install ffmpeg', 'windows': 'winget install --id Gyan.FFmpeg -e',
                'linux': 'sudo apt install ffmpeg'},
-    'node': {'macos': 'brew install node', 'windows': 'winget install --id OpenJS.NodeJS.LTS -e',
-             'linux': 'install Node 22+ from https://nodejs.org'},
     'venv': {'macos': 'brew install python', 'windows': 'winget install --id Python.Python.3.12 -e',
              'linux': 'sudo apt install python3 python3-venv'},
 }
@@ -37,6 +35,20 @@ def venv_python():
     return os.path.join(VENV, 'Scripts', 'python.exe') if OS == 'windows' else os.path.join(VENV, 'bin', 'python')
 
 
+def zscale_ok():
+    r = subprocess.run([shutil.which('ffmpeg'), '-hide_banner', '-filters'], capture_output=True, text=True)
+    return ' zscale ' in r.stdout
+
+
+def title_font():
+    """Advercase if the user added their own copy to assets/fonts, else the free Young Serif."""
+    fonts = os.path.join(SK, 'assets', 'fonts')
+    for f in sorted(os.listdir(fonts)):
+        if f.lower().startswith('advercase') and 'bold' not in f.lower() and f.lower().endswith(('.ttf', '.otf')):
+            return f
+    return 'YoungSerif-Regular.ttf'
+
+
 def main():
     ready = True
     if sys.version_info < (3, 10):
@@ -49,13 +61,6 @@ def main():
         ready &= status(t, ok, '' if ok else f'Fix: {FIX["ffmpeg"][OS]}' +
                         (' (then fully quit and reopen Claude Code)' if OS == 'windows' else ''))
 
-    # Node is only needed for the OPTIONAL background cutout, so it never blocks READY.
-    node = shutil.which('node')
-    ver = ''
-    if node:
-        ver = subprocess.run([node, '--version'], capture_output=True, text=True).stdout.strip()
-    node_ok = bool(ver) and int(ver.lstrip('v').split('.')[0]) >= 22
-    status('node (optional, cutout only)', node_ok, ver if node_ok else f'Fix: {FIX["node"][OS]}')
 
     py = venv_python()
     if not os.path.exists(py):
@@ -64,7 +69,7 @@ def main():
         if r.returncode != 0:
             ready &= status('python venv', False, f'Fix: {FIX["venv"][OS]}')
     if os.path.exists(py):
-        chk = subprocess.run([py, '-c', 'import faster_whisper, av; print(av.__version__)'],
+        chk = subprocess.run([py, '-c', 'import faster_whisper, av, PIL; print(av.__version__)'],
                              capture_output=True, text=True)
         if chk.returncode != 0 or chk.stdout.strip().startswith('19'):
             print('Installing faster-whisper into the skill environment...', flush=True)
@@ -77,9 +82,9 @@ def main():
 
     with open(os.path.join(SK, '.env.json'), 'w', encoding='utf-8') as f:
         json.dump({'os': OS, 'python': py.replace('\\', '/'), 'skill': SK.replace('\\', '/'),
-                   'cutout_available': node_ok,
-                   'cutout_speed': 'fast (Apple GPU)' if OS == 'macos' and platform.machine() == 'arm64'
-                   else 'slow (CPU)'}, f, indent=2)
+                   'zscale': bool(shutil.which('ffmpeg')) and zscale_ok(),
+                   'title_font': title_font()}, f, indent=2)
+    print(f"STATUS title font: OK - {title_font()}")
     print('READY' if ready else 'NOT READY: fix the MISSING lines above, then run setup again.')
     sys.exit(0 if ready else 1)
 

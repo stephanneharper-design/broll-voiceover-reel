@@ -1,18 +1,21 @@
-# Reel Edit
+# B-roll Voiceover Reel
 ### A Claude Code skill by Real.Self.Steph ([@real.self.steph](https://instagram.com/real.self.steph))
 
-Film your talking-head clips, drop them in a folder, type `/reel-edit`, and Claude turns them into a finished
-Instagram reel: best take of every line, no dead air, animated on-brand captions, and a safe-zone check. You
-watch the result, give notes, and it re-renders in under a minute.
+Film b-roll of your day, record what you want to say as a voice memo, type `/broll-voiceover-reel`, and Claude
+edits the reel: every pause and false start taken out of your voiceover, your b-roll cut into short cinematic
+shots that match what you're saying, a big title that appears word by word, and one-word captions timed to
+your voice. You watch it, give notes, and it re-renders in about a minute.
 
-Built for speed:
-- **No background cutout unless you ask for it.** It is the slowest part of reel editing, so it's opt-in.
-- **No constant zoom-ins.** Clean, steady shots. A zoom only happens on a line you ask for.
+## How to make one
+1. B-roll your life on a tripod: getting ready, coffee, working, heading out.
+2. Write out what you want to say.
+3. Record it in Voice Memos (or any recorder).
+4. Give Claude the voice memo and the b-roll folder and type `/broll-voiceover-reel`.
+5. Watch the edit and give notes.
 
 ## Requirements
 - A paid Claude plan (Pro or higher), with Claude Code on a Mac, Windows or Linux computer (get the desktop app at https://claude.com/download)
 - ffmpeg and Python 3.10+ (the skill checks and gives you the exact install line if something is missing)
-- Optional: Node.js 22+, only for words behind your head
 
 ## Install
 **Easiest:** open Claude Code and paste:
@@ -20,26 +23,29 @@ Built for speed:
 Install this skill for me: https://github.com/stephanneharper-design/reel-edit
 ```
 
-**Or download it:** grab [reel-edit.zip](https://github.com/stephanneharper-design/reel-edit/raw/main/reel-edit.zip) and unzip it into your Claude skills folder so you get:
-- Mac / Linux: `~/.claude/skills/reel-edit/SKILL.md`
-- Windows: `C:\Users\<you>\.claude\skills\reel-edit\SKILL.md`
+**Or download it:** grab [broll-voiceover-reel.zip](https://github.com/stephanneharper-design/reel-edit/raw/main/broll-voiceover-reel.zip) and unzip it into your Claude skills folder so you get:
+- Mac / Linux: `~/.claude/skills/broll-voiceover-reel/SKILL.md`
+- Windows: `C:\Users\<you>\.claude\skills\broll-voiceover-reel\SKILL.md`
 
 **Or in Terminal:**
 ```bash
-git clone https://github.com/stephanneharper-design/reel-edit "$HOME/.claude/skills/reel-edit"
+git clone https://github.com/stephanneharper-design/reel-edit "$HOME/.claude/skills/broll-voiceover-reel"
 ```
 
-Then type `/reel-edit`. The first run asks your name, handle, brand colour and caption style, then sets itself
-up (about 2 minutes, once).
+Then type `/broll-voiceover-reel`. The first run sets itself up (a couple of minutes, once).
 
 ## Use it
 ```
-/reel-edit I just dropped 4 clips in my downloads
-/reel-edit use the playful style and put "free" behind my head
-the captions feel small and cut the pause before "and here's why"
+/broll-voiceover-reel my voice memo and b-roll folder are in downloads
+/broll-voiceover-reel skip the clips where I'm eating
+make the title "I'M 34 AND / I'M MOVING BACK / IN WITH MY / PARENTS" and end on the run
 ```
 
+## Optional: the Advercase title font
+The title looks best in Advercase by Indieground, which you get from them (free for personal use, licence
+needed for commercial use). Put `Advercase-Regular.ttf` (or `.otf`) in the skill's `assets/fonts` folder and
+the skill uses it. Without it, titles use the free Young Serif.
+
 ## Credits
-Captions use Montserrat, Fredoka and DM Serif Display (SIL Open Font License, licences in `assets/fonts`). Transcription by
-[faster-whisper](https://github.com/SYSTRAN/faster-whisper). The optional cutout uses the open-source
-[HyperFrames](https://github.com/heygen-com/hyperframes) background remover (Apache-2.0).
+Includes Inter and Young Serif (SIL Open Font License, licences in `assets/fonts`). Transcription by
+[faster-whisper](https://github.com/SYSTRAN/faster-whisper).
